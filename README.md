@@ -73,7 +73,7 @@ The repository is intended for **simulation-based research and algorithm develop
 
 The two arms operate in a shared world frame. Each arm has its own six-dimensional joint configuration, while the combined state describes the complete dual-arm system.
 
-$$
+```math
 \mathbf q =
 \begin{bmatrix}
 \mathbf q_L\\
@@ -82,7 +82,7 @@ $$
 \in\mathbb R^{12},
 \qquad
 \mathbf q_L,\mathbf q_R\in\mathbb R^6.
-$$
+```
 
 <a name="system-architecture"></a>
 
@@ -134,9 +134,9 @@ Initial joint configuration
 
 The resulting reference contains joint position, velocity, and acceleration trajectories:
 
-$$
+```math
 \mathbf q_d(t),\quad \dot{\mathbf q}_d(t),\quad \ddot{\mathbf q}_d(t).
-$$
+```
 
 Collision checking must consider both the robot links and the interaction between manipulators, rather than treating the two arms as isolated planning problems.
 
@@ -150,17 +150,17 @@ The grasp-force controller uses contact feedback to adjust the commanded motion 
 
 A representative second-order environment model is
 
-$$
+```math
 F-F_0=M_e\ddot\delta+B_e\dot\delta+K_e\delta,
-$$
+```
 
 where $\delta$ is the compliant displacement, $F_0$ is the baseline force, and $M_e$, $B_e$, and $K_e$ describe equivalent contact inertia, damping, and stiffness.
 
 The admittance mechanism relates the force error to a corrective displacement. Under a consistent closing-positive sign convention, a representative form is
 
-$$
+```math
 M_d\ddot\delta+B_d\dot\delta+K_d\delta=F_d-F_g.
-$$
+```
 
 Here $F_d$ is the desired grasping force, $F_g$ is the measured grasping-force feedback, and $M_d,B_d,K_d$ are admittance parameters. The implemented sign conventions, limits, identification law, and gains are defined by the Simulink model and its initialization scripts.
 
@@ -172,19 +172,19 @@ Once both arms establish a grasp, the object and end effectors form a closed kin
 
 For a rigid grasp, using compatible velocity coordinates,
 
-$$
+```math
 \mathbf J_L(\mathbf q_L)\dot{\mathbf q}_L
 =\mathbf G_L\mathbf V_O,
 \qquad
 \mathbf J_R(\mathbf q_R)\dot{\mathbf q}_R
 =\mathbf G_R\mathbf V_O,
-$$
+```
 
 where $\mathbf J_L,\mathbf J_R$ are the arm Jacobians, $\mathbf V_O$ is the object twist, and $\mathbf G_L,\mathbf G_R$ map object motion to the respective TCP motion coordinates.
 
 The corresponding stacked velocity relationship is
 
-$$
+```math
 \begin{bmatrix}
 \mathbf J_L & \mathbf 0\\
 \mathbf 0 & \mathbf J_R
@@ -198,7 +198,7 @@ $$
 \mathbf G_L\\
 \mathbf G_R
 \end{bmatrix}\mathbf V_O.
-$$
+```
 
 These equations describe the nominal rigid-grasp relationship; compliant grasp-force corrections modify the TCP references along the contact directions. The control objective is to coordinate relative TCP motion and object transport while maintaining the desired contact force.
 
@@ -224,16 +224,16 @@ The object trajectory is a reference for cooperative motion; these kinematic rel
 
 The simulation uses model-based joint tracking. In standard notation, the robot dynamics can be written as
 
-$$
+```math
 \mathbf M(\mathbf q)\ddot{\mathbf q}
 +\mathbf C(\mathbf q,\dot{\mathbf q})\dot{\mathbf q}
 +\mathbf g(\mathbf q)
 =\boldsymbol\tau+\boldsymbol\tau_{\mathrm{ext}}.
-$$
+```
 
 A conventional computed-torque formulation is
 
-$$
+```math
 \boldsymbol\tau=
 \widehat{\mathbf M}(\mathbf q)
 \left(\ddot{\mathbf q}_d+
@@ -241,7 +241,7 @@ $$
 \mathbf K_p(\mathbf q_d-\mathbf q)\right)
 +\widehat{\mathbf C}(\mathbf q,\dot{\mathbf q})\dot{\mathbf q}
 +\widehat{\mathbf g}(\mathbf q).
-$$
+```
 
 This illustrates the model-based tracking principle, not a substitute for the exact implementation in the repository.
 
@@ -426,11 +426,11 @@ The simulation can be used to investigate the following performance indicators. 
 
 For a grasping-force experiment, the force error can be evaluated using
 
-$$
+```math
 e_F(t)=F_d(t)-F_g(t),
 \qquad
 \mathrm{RMSE}_F=\sqrt{\frac{1}{N}\sum_{k=1}^{N}e_F^2(k)}.
-$$
+```
 
 Consistent simulation settings and initial states should be used when comparing alternative motion or grasp-force controllers.
 
