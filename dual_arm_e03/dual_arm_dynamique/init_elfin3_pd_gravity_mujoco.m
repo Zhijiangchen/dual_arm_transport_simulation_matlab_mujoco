@@ -1,0 +1,194 @@
+clc; close all; clear;
+
+%% =========================================================
+% RM75 dual-arm + MuJoCo Plant + Simulink PD+gravity init
+% State/control contract everywhere in controller:
+%   arm14 = [l_joint_1..l_joint_7, r_joint_1..r_joint_7]^T
+% Full MATLAB rigidBodyTree remains 28 DOF.
+% ==========================================================
+
+%% 1. Files -- edit these two paths if your MATLAB project layout differs
+urdfFile = fullfile(pwd,"urdf","dual_arm_description.urdf");
+trajectoryFile = fullfile(pwd,"elfin3_dual_rrt_control_reference.mat");
+
+assert(isfile(urdfFile),"URDF not found: %s",urdfFile);
+assert(isfile(trajectoryFile),"Trajectory MAT not found: %s",trajectoryFile);
+
+%% 2. Sample times
+Ts_ctrl  = 0.004;    % Simulink controller: 250 Hz
+Ts_plant = 0.001;    % MuJoCo XML timestep: 1000 Hz
+
+%% 3. Full 28-DOF nominal model used only by controller-side dynamics
+robotNom = importrobot(urdfFile);
+robotNom.DataFormat = "column";
+robotNom.Gravity = [0 0 -9.81];
+
+qFullRef = homeConfiguration(robotNom);
+qFullRef = qFullRef(:);
+nFull = numel(qFullRef);
+assert(nFull==12,"Expected 12 active joints in full elfin3 URDF, got %d.",nFull);
+
+% Project-specific mapping confirmed by dual_elfin3.m
+armIdx = 1:12;
+nArm = 12;
+
+%% 4. Load planned 14-DOF trajectory
+D = load(trajectoryFile);
+qTS   = D.qDesiredRef;
+dqTS  = D.dqDesiredRef;
+ddqTS = D.ddqDesiredRef;
+
+assert(isa(qTS,"timeseries"),"qDesiredRef must be timeseries");
+assert(isa(dqTS,"timeseries"),"dqDesiredRef must be timeseries");
+assert(isa(ddqTS,"timeseries"),"ddqDesiredRef must be timeseries");
+
+t = double(qTS.Time(:));
+q_ref   = double(squeeze(qTS.Data));
+dq_ref  = double(squeeze(dqTS.Data));
+ddq_ref = double(squeeze(ddqTS.Data));
+
+assert(numel(dqTS.Time)==numel(t));
+assert(numel(ddqTS.Time)==numel(t));
+assert(max(abs(double(dqTS.Time(:))-t))<1e-10,"q/dq time vectors differ");
+assert(max(abs(double(ddqTS.Time(:))-t))<1e-10,"q/ddq time vectors differ");
+assert(size(q_ref,1)==numel(t) && size(q_ref,2)==12,"q_ref must be N-by-12");
+assert(isequal(size(q_ref),size(dq_ref),size(ddq_ref)),"q,dq,ddq sizes differ");
+assert(all(diff(t)>0),"trajectory time must be strictly increasing");
+assert(all(isfinite(q_ref),"all") && all(isfinite(dq_ref),"all") && all(isfinite(ddq_ref),"all"));
+
+q_ref_ts   = timeseries(q_ref,t);   q_ref_ts.Name   = "q_ref";
+dq_ref_ts  = timeseries(dq_ref,t);  dq_ref_ts.Name  = "dq_ref";
+ddq_ref_ts = timeseries(ddq_ref,t); ddq_ref_ts.Name = "ddq_ref";
+
+q_initial   = q_ref(1,:).';
+dq_initial  = dq_ref(1,:).';
+ddq_initial = ddq_ref(1,:).';
+
+Ts_traj = median(diff(t));
+fprintf("Trajectory points       = %d\n",numel(t));
+fprintf("Trajectory sample time = %.6f s (%.2f Hz)\n",Ts_traj,1/Ts_traj);
+fprintf("max |q|   = %.4f rad\n",max(abs(q_ref),[],"all"));
+fprintf("max |dq|  = %.4f rad/s\n",max(abs(dq_ref),[],"all"));
+fprintf("max |ddq| = %.4f rad/s^2\n",max(abs(ddq_ref),[],"all"));
+
+% MuJoCo robot joints start at zero in this XML. Your planner normally starts
+% at qHome=zeros. Stop here if the supplied trajectory violates that contract.
+if max(abs(q_initial)) > deg2rad(0.5)
+    warning(["Trajectory does not start near MuJoCo zero configuration. " ...
+             "Do NOT apply it directly. First align the MuJoCo initial state " ...
+             "or create a collision-checked transition to q_initial."]);
+end
+
+%% 5. Embed initial arm state in 12-DOF model and compute arm inertia block
+qFull0 = q_initial;
+MFull0 = massMatrix(robotNom,qFull0);
+M0 = MFull0(armIdx,armIdx);
+Jeq = diag(M0);
+
+fprintf("Full mass matrix = %dx%d\n",size(MFull0,1),size(MFull0,2));
+fprintf("Arm mass matrix  = %dx%d\n",size(M0,1),size(M0,2));
+
+%% =========================================================
+% Computed Torque gains
+% 注意：这里不再乘 Jeq
+% ==========================================================
+
+% wnCTLeft = [
+%     10.0
+%     10.0
+%     10.5
+%     12.8
+%     12.2
+%     12.2
+% ];
+% 
+% wnCTRight = [
+%     10.0
+%     10.0
+%     10.5
+%     12.8
+%     12.2
+%     12.2
+% ];
+% wnCTLeft = [
+%     20.0
+%     20.0
+%     20.5
+%     22.8
+%     22.2
+%     22.2
+% ];
+% 
+% wnCTRight = [
+%     20.0
+%     20.0
+%     20.5
+%     22.8
+%     22.2
+%     22.2
+% ];
+wnCTLeft = [
+    20.0
+    20.0
+    20.5
+    22.8
+    22.2
+    22.2
+];
+
+wnCTRight = [
+    20.0
+    20.0
+    20.5
+    22.8
+    22.2
+    22.2
+];
+zetaCTLeft = [
+    1.1
+    1.1
+    1.1
+    1.1
+    1.1
+    1.1
+];
+
+zetaCTRight = zetaCTLeft;
+
+wnCT = [
+    wnCTLeft
+    wnCTRight
+];
+
+zetaCT = [
+    zetaCTLeft
+    zetaCTRight
+];
+
+Ksp = diag(wnCT.^2);
+
+Ksd = diag(2 .* zetaCT .* wnCT);
+
+%% 10. elfin3 limits
+qdMaxArm = [3.14 3.14 3.14 3.49 3.49 3.49];
+qdMax = [qdMaxArm; qdMaxArm];
+
+tauMaxArm = [104;104;69;69;34;34];
+tauMax = [tauMaxArm; tauMaxArm];
+tauMin = -tauMax;
+
+%% 11. Simulation settings
+simulationStopTime = t(end) + 2.0;
+
+% First closed-loop commissioning test should use a constant zero reference
+% for ~5 s before running the RRT trajectory. These variables are convenient
+% for a separate Hold-Test From Workspace source.
+T_hold = 5.0;
+t_hold = (0:Ts_ctrl:T_hold).';
+q_hold_ts  = timeseries(zeros(numel(t_hold),nArm),t_hold);
+dq_hold_ts = timeseries(zeros(numel(t_hold),nArm),t_hold);
+
+fprintf("\nController contract: [left7; right7]\n");
+fprintf("Ts_ctrl  = %.4f s\n",Ts_ctrl);
+fprintf("Ts_plant = %.4f s\n",Ts_plant);
+fprintf("PD+G init complete.\n");

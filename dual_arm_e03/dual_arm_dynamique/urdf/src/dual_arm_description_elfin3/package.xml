@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>dual_arm_description_elfin3</name>
+  <version>0.0.0</version>
+  <description>TODO</description>
+  <maintainer email="TODO@EMAIL.COM">TODO</maintainer>
+  <license>TODO</license>
+  <buildtool_depend>catkin</buildtool_depend>
+  <build_depend>mc</build_depend>
+  <build_depend>pm</build_depend>
+  <build_depend>pm_math</build_depend>
+  <build_depend>roscpp</build_depend>
+  <build_depend>sm</build_depend>
+  <build_depend>sm_ssci</build_depend>
+  <build_depend>ssc_core</build_depend>
+  <build_depend>ssc_sli</build_depend>
+  <build_depend>ssc_st</build_depend>
+  <build_depend>std_msgs</build_depend>
+  <exec_depend>mc</exec_depend>
+  <exec_depend>pm</exec_depend>
+  <exec_depend>pm_math</exec_depend>
+  <exec_depend>roscpp</exec_depend>
+  <exec_depend>sm</exec_depend>
+  <exec_depend>sm_ssci</exec_depend>
+  <exec_depend>ssc_core</exec_depend>
+  <exec_depend>ssc_sli</exec_depend>
+  <exec_depend>ssc_st</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+</package>
+<!-- Generated on Tue Sep 22 17:40:03 2026 -->

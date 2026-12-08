@@ -1,0 +1,32 @@
+#ifndef DUAL_ARM_DESCRIPTION_ELFIN3__VISIBILITY_CONTROL_H_
+#define DUAL_ARM_DESCRIPTION_ELFIN3__VISIBILITY_CONTROL_H_
+#if defined _WIN32 || defined __CYGWIN__
+  #ifdef __GNUC__
+    #define DUAL_ARM_DESCRIPTION_ELFIN3_EXPORT __attribute__ ((dllexport))
+    #define DUAL_ARM_DESCRIPTION_ELFIN3_IMPORT __attribute__ ((dllimport))
+  #else
+    #define DUAL_ARM_DESCRIPTION_ELFIN3_EXPORT __declspec(dllexport)
+    #define DUAL_ARM_DESCRIPTION_ELFIN3_IMPORT __declspec(dllimport)
+  #endif
+  #ifdef DUAL_ARM_DESCRIPTION_ELFIN3_BUILDING_LIBRARY
+    #define DUAL_ARM_DESCRIPTION_ELFIN3_PUBLIC DUAL_ARM_DESCRIPTION_ELFIN3_EXPORT
+  #else
+    #define DUAL_ARM_DESCRIPTION_ELFIN3_PUBLIC DUAL_ARM_DESCRIPTION_ELFIN3_IMPORT
+  #endif
+  #define DUAL_ARM_DESCRIPTION_ELFIN3_PUBLIC_TYPE DUAL_ARM_DESCRIPTION_ELFIN3_PUBLIC
+  #define DUAL_ARM_DESCRIPTION_ELFIN3_LOCAL
+#else
+  #define DUAL_ARM_DESCRIPTION_ELFIN3_EXPORT __attribute__ ((visibility("default")))
+  #define DUAL_ARM_DESCRIPTION_ELFIN3_IMPORT
+  #if __GNUC__ >= 4
+    #define DUAL_ARM_DESCRIPTION_ELFIN3_PUBLIC __attribute__ ((visibility("default")))
+    #define DUAL_ARM_DESCRIPTION_ELFIN3_LOCAL  __attribute__ ((visibility("hidden")))
+  #else
+    #define DUAL_ARM_DESCRIPTION_ELFIN3_PUBLIC
+    #define DUAL_ARM_DESCRIPTION_ELFIN3_LOCAL
+  #endif
+  #define DUAL_ARM_DESCRIPTION_ELFIN3_PUBLIC_TYPE
+#endif
+#endif  // DUAL_ARM_DESCRIPTION_ELFIN3__VISIBILITY_CONTROL_H_
+// Generated 22-Sep-2026 17:40:03
+// Copyright 2019-2020 The MathWorks, Inc.

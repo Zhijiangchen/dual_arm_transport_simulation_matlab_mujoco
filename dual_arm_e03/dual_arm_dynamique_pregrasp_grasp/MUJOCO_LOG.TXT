@@ -1,0 +1,12 @@
+Wed Aug 26 19:05:44 2026
+WARNING: mju_openResource: unknown file 'C:\work\GITLAB\mujoco-simulink-blockset\blocks\dummy.xml'
+
+Wed Aug 26 19:05:44 2026
+WARNING: mju_openResource: unknown file 'C:\work\GITLAB\mujoco-simulink-blockset\blocks\dummy.xml'
+
+Thu Aug 27 20:12:55 2026
+WARNING: mju_openResource: unknown file ''
+
+Thu Aug 27 20:17:00 2026
+WARNING: mju_openResource: unknown file 'C:\work\GITLAB\mujoco-simulink-blockset\blocks\dummy.xml'
+
